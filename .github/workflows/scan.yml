@@ -1,14 +1,8 @@
-name: Denný sken a zverejnenie
+name: Sken a zverejnenie
 
+# Spúšťa sa iba ručne: Actions → Sken a zverejnenie → Run workflow
 on:
-  schedule:
-    # Cron beží v UTC. 8:00 na Slovensku je 6:00 UTC v lete a 7:00 UTC v zime,
-    # preto sú tu oba časy a nesprávny sa nižšie preskočí.
-    - cron: "0 6 * * *"
-    - cron: "0 7 * * *"
   workflow_dispatch:
-  push:
-    branches: [main]
 
 permissions:
   contents: read
@@ -23,38 +17,22 @@ jobs:
   scan:
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    outputs:
-      go: ${{ steps.time.outputs.go }}
     steps:
-      - id: time
-        env:
-          CRON: ${{ github.event.schedule }}
-        run: |
-          offset=$(TZ=Europe/Bratislava date +%z)
-          go=true
-          if [ "$CRON" = "0 6 * * *" ] && [ "$offset" != "+0200" ]; then go=false; fi
-          if [ "$CRON" = "0 7 * * *" ] && [ "$offset" != "+0100" ]; then go=false; fi
-          echo "go=$go" >> "$GITHUB_OUTPUT"
-      - if: steps.time.outputs.go == 'true'
-        uses: actions/checkout@v4
-      - if: steps.time.outputs.go == 'true'
-        uses: actions/setup-python@v5
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
           cache: pip
-      - if: steps.time.outputs.go == 'true'
-        run: |
+      - run: |
           pip install -r requirements.txt
           python -m unittest discover -s tests -t .
           python -m renta.scan
-      - if: steps.time.outputs.go == 'true'
-        uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v3
         with:
           path: web
 
   deploy:
     needs: scan
-    if: needs.scan.outputs.go == 'true'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
