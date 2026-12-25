@@ -1,6 +1,6 @@
 # Renta – dividendové akcie a ETF z USA
 
-Webová aplikácia, ktorá každé ráno o 8:00 (alebo po stlačení tlačidla) prehľadá NYSE, NYSE American a Nasdaq, vyhodnotí dividendové akcie a ETF a pomôže naplánovať mesačnú rentu.
+Webová aplikácia, ktorá po stlačení tlačidla prehľadá NYSE, NYSE American a Nasdaq, vyhodnotí dividendové akcie a ETF a pomôže naplánovať mesačnú rentu.
 
 ## Čo vie
 
@@ -26,18 +26,17 @@ pip install -r requirements.txt
 python app.py
 ```
 
-Aplikácia sa otvorí na http://localhost:8765. Sken o 8:00 prebehne, kým je spustená. Ak bola ráno vypnutá, zmeškaný sken dobehne po štarte.
+Aplikácia sa otvorí na http://localhost:8765. Dáta načítaš tlačidlom **Prehľadať teraz**.
 
 ## Spustenie na GitHube (bez zapnutého počítača)
 
 1. Nahraj projekt do vetvy `main` svojho repozitára.
 2. V repozitári otvor **Settings → Pages** a ako zdroj zvoľ **GitHub Actions**.
-3. V **Actions → Denný sken a zverejnenie** klikni na **Run workflow**.
+3. V **Actions → Sken a zverejnenie** klikni na **Run workflow**.
 
-GitHub potom spúšťa sken každý deň o 8:00 slovenského času a výsledok zverejní na `https://<meno>.github.io/<repozitár>/`. Tlačidlo **Prehľadať teraz** tam otvorí stránku, kde sken spustíš ručne.
+Sken sa spúšťa iba ručne. Po každom spustení GitHub zverejní nové dáta na `https://<meno>.github.io/<repozitár>/`. Tlačidlo **Prehľadať teraz** tam otvorí stránku s voľbou **Run workflow**.
 
-- GitHub môže plánovaný beh o niekoľko minút oneskoriť.
-- Vo verejnom repozitári plánované behy vypne po 60 dňoch bez aktivity. Znova ich zapneš v záložke Actions.
+- Aj zmena kódu sa na stránke prejaví až po ručnom spustení.
 - Stránka na GitHub Pages je verejná. Portfólio na nej nie je, ukladá sa iba v tvojom prehliadači.
 - Yahoo môže servery GitHubu občas odmietnuť. Vtedy sken skončí chybou a ostanú predošlé dáta.
 
@@ -57,7 +56,7 @@ python -m renta.build
 | Cena na nákup | 35 % | výnos oproti 5-ročnému mediánu, P/E oproti sektoru, ročné rozpätie, 200-dňový priemer |
 | Výška výnosu | 25 % | najviac bodov pri 6 až 9 % |
 
-Titul s vážnym varovaním má najviac 45 bodov. Výpočet je v [renta/analyze.py](renta/analyze.py), prahy skenu a čas v [renta/config.py](renta/config.py).
+Titul s vážnym varovaním má najviac 45 bodov. Výpočet je v [renta/analyze.py](renta/analyze.py), prahy skenu v [renta/config.py](renta/config.py).
 
 ## Na čo myslieť ako investor zo Slovenska
 

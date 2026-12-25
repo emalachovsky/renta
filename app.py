@@ -1,4 +1,4 @@
-"""Lokálny server: zobrazí aplikáciu, spúšťa sken tlačidlom a každý deň o 8:00.
+"""Lokálny server: zobrazí aplikáciu, spúšťa sken tlačidlom.
 
 Spustenie:  python app.py
 """
@@ -7,19 +7,15 @@ from __future__ import annotations
 import json
 import sys
 import threading
-import time
 import urllib.request
 import webbrowser
-from datetime import datetime, timedelta
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from zoneinfo import ZoneInfo
 
 from renta import config, scan
 
 WEB = Path(__file__).resolve().parent / "web"
-TZ = ZoneInfo(config.TIMEZONE)
 
 
 class Scanner:
@@ -47,35 +43,6 @@ class Scanner:
         self.state.update(running=False, error=error)
 
 
-def last_scan():
-    try:
-        return datetime.fromtimestamp(scan.OUT.stat().st_mtime, TZ)
-    except FileNotFoundError:
-        return None
-
-
-def slot(now):
-    """Posledný plánovaný čas skenu, ktorý už nastal."""
-    at = now.replace(hour=config.SCAN_HOUR, minute=config.SCAN_MINUTE, second=0, microsecond=0)
-    return at if at <= now else at - timedelta(days=1)
-
-
-def is_due(now, last):
-    return last is None or last < slot(now)
-
-
-def schedule(scanner):
-    """O 8:00 spustí sken; ak bol počítač vypnutý, dobehne ho po štarte."""
-    tried = None
-    while True:
-        now = datetime.now(TZ)
-        current = slot(now)
-        if tried != current and is_due(now, last_scan()):
-            tried = current
-            scanner.start()
-        time.sleep(20)
-
-
 class Handler(SimpleHTTPRequestHandler):
     scanner: Scanner
 
@@ -93,9 +60,7 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_GET(self):
         if self.path.split("?")[0] == "/api/status":
-            now = datetime.now(TZ)
-            upcoming = slot(now) + timedelta(days=1)
-            return self._json(200, {**self.scanner.state, "next": upcoming.isoformat()})
+            return self._json(200, self.scanner.state)
         return super().do_GET()
 
     def do_POST(self):
@@ -111,7 +76,7 @@ class Handler(SimpleHTTPRequestHandler):
 def already_running(url):
     try:
         with urllib.request.urlopen(f"{url}/api/status", timeout=3) as r:
-            return "next" in json.load(r)
+            return "running" in json.load(r)
     except (OSError, ValueError):
         return False
 
@@ -128,7 +93,6 @@ def main():
         if "--no-browser" not in sys.argv:
             webbrowser.open(url)
         return
-    threading.Thread(target=schedule, args=(Handler.scanner,), daemon=True).start()
     print(f"Renta beží na {url}  (ukončíš cez Ctrl+C)")
     if "--no-browser" not in sys.argv:
         webbrowser.open(url)
