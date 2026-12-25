@@ -220,7 +220,7 @@ function checks(total) {
   const out = [], original = plan.reduce((s, h) => s + h.eur, 0);
   for (const h of plan) {
     const r = BY[h.t];
-    if (!r) { out.push(["bad", h.t, "už nie je v dennom zozname, over dividendu ručne"]); continue; }
+    if (!r) { out.push(["bad", h.t, "už nie je v zozname, over dividendu ručne"]); continue; }
     if (r.rate < h.rate * .97) out.push(["bad", h.t, `dividenda klesla z ${usd(h.rate)} na ${usd(r.rate)} ročne`]);
     r.flags.filter(f => f !== "short").forEach(f => out.push([SEVERE.includes(f) ? "bad" : "warn", h.t, FLAGS[f][0].toLowerCase()]));
     const now = value(h) / total, before = h.eur / original;
@@ -274,7 +274,7 @@ async function load() {
   renderStats(); renderTable(); savePlan(); renderPlan(); return true;
 }
 const when = d => new Date(d).toLocaleString("sk-SK", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" });
-function info(next) { $("#scan-info").innerHTML = (DATA ? `Aktualizované <b>${when(DATA.generated)}</b>` : "Zatiaľ bez dát") + `<br>${next ? `Ďalší sken ${when(next)}` : $("#snapshot") ? "Uložená verzia dát" : "Sken každé ráno o 8:00"}`; }
+function info() { $("#scan-info").innerHTML = (DATA ? `Aktualizované <b>${when(DATA.generated)}</b>` : "Zatiaľ bez dát") + `<br>${$("#snapshot") ? "Uložená verzia dát" : "Sken sa spúšťa ručne"}`; }
 function notice(text) { $("#notice").hidden = !text; $("#notice").textContent = text || ""; }
 const status = () => $("#snapshot") ? Promise.resolve(null) : fetch("api/status").then(r => r.ok ? r.json() : null).catch(() => null);
 
@@ -291,7 +291,7 @@ async function follow() {
   btn.disabled = false; btn.textContent = "Prehľadať teraz"; $("#progress").hidden = true; polling = false;
   if (!s) notice("Server neodpovedá. Spusti ho znova príkazom sh start.sh.");
   else if (s.error) notice(`Sken sa nepodaril: ${s.error}`);
-  await load(); info(s?.next);
+  await load(); info();
 }
 function actionsUrl() {
   const m = location.hostname.match(/^(.+)\.github\.io$/), repo = location.pathname.split("/")[1];
@@ -374,9 +374,9 @@ document.addEventListener("change", async e => {
 (async () => {
   if (location.hash === "#renta") tab("plan");
   const [ok, s] = await Promise.all([load(), status()]);
-  server = !!s; info(s?.next);
+  server = !!s; info();
   if (s?.running) follow();
   else if (!ok) { $("#rows").innerHTML = `<tr><td class="empty">Zatiaľ tu nie sú dáta. Klikni na Prehľadať teraz.</td></tr>`; if (s?.error) notice(`Sken sa nepodaril: ${s.error}`); }
-  // aplikácia nechaná otvorená cez noc si ráno nové dáta načíta sama
+  // sken spustený v inom okne sa prejaví aj tu
   setInterval(async () => { const n = await status(); if (n?.running) follow(); }, 60000);
 })();
