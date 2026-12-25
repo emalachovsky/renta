@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Renta – dividendové akcie a ETF z USA</title>
+<meta name="description" content="Denný prehľad dividendových akcií a ETF z hlavných amerických búrz a plánovač mesačnej renty.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%230f6b57'/><path d='M8 22v-5M14 22v-9M20 22v-7M26 22V9' stroke='white' stroke-width='3.4' stroke-linecap='round'/></svg>">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 25v-6M12.3 25V13M19.6 25v-8M27 25V7"/></svg>
+    <h1>Renta</h1>
+  </div>
+  <nav role="tablist" aria-label="Sekcie">
+    <button role="tab" id="tab-list" aria-controls="view-list" aria-selected="true">Prehľad búrz</button>
+    <button role="tab" id="tab-plan" aria-controls="view-plan" aria-selected="false">Moja renta <span id="plan-count" class="count" hidden></span></button>
+  </nav>
+  <div class="scan">
+    <p id="scan-info" aria-live="polite">Načítavam dáta…</p>
+    <button id="scan" class="primary">Prehľadať teraz</button>
+  </div>
+  <div id="progress" class="progress" hidden><i></i></div>
+</header>
+
+<main>
+  <p id="notice" class="notice" role="status" hidden></p>
+
+  <section id="view-list" role="tabpanel" aria-labelledby="tab-list">
+    <div id="stats" class="stats"></div>
+    <div class="filters">
+      <div class="presets" id="presets" aria-label="Rýchle výbery"></div>
+      <form id="filters" onsubmit="return false">
+        <label class="wide">Hľadať<input type="search" name="q" placeholder="Názov alebo ticker, napr. KO"></label>
+        <label>Typ<select name="type"><option value="">Akcie aj ETF</option><option value="Akcia">Akcie</option><option value="ETF">ETF</option></select></label>
+        <label>Sektor<select name="sector"><option value="">Všetky</option></select></label>
+        <label>Výnos od<select name="ymin"><option value="">–</option><option value="2">2 %</option><option value="3">3 %</option><option value="4">4 %</option><option value="5">5 %</option><option value="6">6 %</option><option value="8">8 %</option></select></label>
+        <label>Výnos do<select name="ymax"><option value="">–</option><option value="4">4 %</option><option value="6">6 %</option><option value="8">8 %</option><option value="10">10 %</option></select></label>
+        <label>Výplata<select name="freq"><option value="">Akákoľvek</option><option value="12">Mesačne</option><option value="4">Štvrťročne</option><option value="2">Polročne</option><option value="1">Ročne</option></select></label>
+        <label>Bez zníženia<select name="years"><option value="">–</option><option value="5">5+ rokov</option><option value="10">10+ rokov</option><option value="20">20+ rokov</option><option value="30">30+ rokov</option><option value="40">40+ rokov</option></select></label>
+        <label>Cena<select name="verdict"><option value="">Každá</option><option value="good">Výhodná</option><option value="fair">Férová</option><option value="high">Vysoká</option></select></label>
+        <label>Výplatný pomer<select name="payout"><option value="">–</option><option value="50">do 50 %</option><option value="75">do 75 %</option><option value="100">do 100 %</option></select></label>
+        <label>P/E<select name="pe"><option value="">–</option><option value="12">do 12</option><option value="18">do 18</option><option value="25">do 25</option></select></label>
+        <label>Veľkosť<select name="cap"><option value="">od 1 mld. $</option><option value="10">od 10 mld. $</option><option value="50">od 50 mld. $</option><option value="200">od 200 mld. $</option></select></label>
+        <label class="check"><input type="checkbox" name="stable"> Stabilné 20+ rokov</label>
+        <label class="check"><input type="checkbox" name="safe"> Bez varovaní</label>
+        <button type="button" id="clear-filters" class="link">Zrušiť filtre</button>
+      </form>
+    </div>
+    <p id="result-count" class="result" aria-live="polite"></p>
+    <div class="scroll"><table id="table">
+      <thead><tr id="head"></tr></thead>
+      <tbody id="rows"></tbody>
+    </table></div>
+    <button id="more" class="more" hidden></button>
+    <details class="method">
+      <summary>Ako sa počíta skóre a označenie 20+</summary>
+      <dl>
+        <dt>Cena na nákup</dt><dd>Dnešný výnos oproti vlastnému 5-ročnému mediánu (40 %), očakávané P/E oproti sektoru (25 %), poloha v 52-týždňovom rozpätí (20 %) a vzdialenosť od 200-dňového priemeru (15 %). Výhodná je od 70 bodov, férová od 45. Dlhopisové a opčné ETF ani uzavreté fondy sa takto nehodnotia, lebo ich výnos určujú úroky, volatilita alebo výplaty z majetku.</dd>
+        <dt>Celkové skóre</dt><dd>Kvalita dividendy (40 %), cena (35 %) a výška výnosu (25 %). Kvalitu tvoria roky bez zníženia, výplatný pomer, rast dividendy a veľkosť firmy. Titul s vážnym varovaním nemôže mať viac ako 45 bodov.</dd>
+        <dt>Stabilné 20+</dt><dd>Aspoň 20 rokov nepretržitej výplaty a zároveň 20 rokov bez zníženia bežnej dividendy. Po odčlenení časti firmy (napr. Altria, 3M) vyzerá história ako zníženie, hoci akcionári dostali aj akcie novej firmy.</dd>
+        <dt>Mesiace výplaty</dt><dd>Zobrazujú mesiac ex-dividendy. Na účet príde platba zvyčajne o 2 až 6 týždňov neskôr.</dd>
+      </dl>
+    </details>
+  </section>
+
+  <section id="view-plan" role="tabpanel" aria-labelledby="tab-plan" hidden>
+    <form id="rules" class="rules" onsubmit="return false">
+      <label>Kapitál (€)<input type="number" name="capital" min="1000" step="1000"></label>
+      <label>Cieľ mesačne (€)<input type="number" name="goal" min="0" step="50"></label>
+      <label>Daň z dividend (%)<input type="number" name="tax" min="0" max="50" step="0.5"></label>
+      <label>Počet titulov<input type="number" name="count" min="5" max="60"></label>
+      <label>Výnos od (%)<input type="number" name="ymin" min="1.5" max="10" step="0.5"></label>
+      <label>Max. na sektor (%)<input type="number" name="sector" min="10" max="100" step="5"></label>
+      <label class="check"><input type="checkbox" name="stable"> Len stabilné 20+</label>
+      <label class="check"><input type="checkbox" name="etf"> Aj americké ETF</label>
+      <button type="button" id="build" class="primary">Zostaviť ukážku</button>
+    </form>
+    <p class="hint">Ukážka vyberie tituly s najvyšším skóre, ktoré spĺňajú tvoje pravidlá, rozdelí kapitál rovnakým dielom a vyrovná mesiace. Je to výpočet, nie odporúčanie na nákup. Americké ETF bežne nie sú pre drobných investorov v EÚ dostupné, preto sú predvolene vypnuté.</p>
+    <div id="plan"></div>
+  </section>
+</main>
+
+<footer>
+  <p>Zdroj dát: Yahoo Finance, ceny z posledného obchodného dňa. Aplikácia je informačný nástroj, nie investičné poradenstvo.</p>
+</footer>
+
+<dialog id="detail" aria-labelledby="detail-title"></dialog>
+<div id="tip" role="tooltip" hidden></div>
+<script src="app.js"></script>
+</body>
+</html>
