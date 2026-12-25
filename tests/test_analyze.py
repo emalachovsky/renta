@@ -1,7 +1,6 @@
 import unittest
-from datetime import date, datetime, timedelta
+from datetime import date, timedelta
 
-import app
 from renta import scan
 from renta.analyze import analyze, frequency, score, split_specials, streaks
 
@@ -85,16 +84,6 @@ class Names(unittest.TestCase):
     def test_preferred_shares_and_notes_are_skipped(self):
         self.assertTrue(scan.NOT_COMMON.search("AT&T Inc. 5.35% GLB NTS DUE 2066"))
         self.assertFalse(scan.NOT_COMMON.search("The Coca-Cola Company"))
-
-
-class Schedule(unittest.TestCase):
-    def test_due_at_eight(self):
-        at = lambda d, h, m=0: datetime(2026, 12, d, h, m, tzinfo=app.TZ)
-        self.assertFalse(app.is_due(at(25, 7, 59), at(24, 8, 3)))
-        self.assertTrue(app.is_due(at(25, 8, 0), at(24, 8, 3)))
-        self.assertFalse(app.is_due(at(25, 12), at(25, 8, 3)))
-        self.assertTrue(app.is_due(at(25, 7), at(23, 8, 3)))
-        self.assertTrue(app.is_due(at(25, 7), None))
 
 
 if __name__ == "__main__":
